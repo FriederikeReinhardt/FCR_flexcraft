@@ -112,7 +112,14 @@ def score_interface(pdb_file: PDBFile | str, is_target, set_int=None):
 
     # analyze interface statistics
     iam = InterfaceAnalyzerMover()
-    iam.set_interface("A_B") # (requested) target chains are now chain A, and (requested) binder chains are chain B
+    # (requested) target chains are now chain A, and (requested) binder chains are chain B.
+    # Recent PyRosetta releases replaced the plain "A_B" string argument of set_interface with a core.pose.DockingPartners object, 
+    # older ones only accept the string. The DockingPartners type was introduced together with the new signature, so its presence selects the call.
+    docking_partners = getattr(pr.rosetta.core.pose, "DockingPartners", None)
+    if docking_partners is None:
+        iam.set_interface("A_B")
+    else:
+        iam.set_interface(docking_partners.docking_partners_from_string("A_B"))
     scorefxn = pr.get_fa_scorefxn()
     iam.set_scorefunction(scorefxn)
     iam.set_compute_packstat(True)
